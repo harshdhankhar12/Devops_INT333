@@ -1,0 +1,29 @@
+---
+- name: Ensure baseline diagnostic packages are installed
+  ansible.builtin.apt:
+    name:
+      - curl
+      - net-tools
+      - procps
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Ensure lmsadmin operator user exists
+  ansible.builtin.user:
+    name: lmsadmin
+    shell: /bin/bash
+    create_home: true
+    state: present
+
+- name: Enforce compliance MOTD banner
+  ansible.builtin.copy:
+    dest: /etc/motd
+    content: |
+      =========================================================
+      EDUSTACK LMS INFRASTRUCTURE - AUTHORIZED ACCESS ONLY
+      Managed by Terraform + Ansible
+      =========================================================
+    owner: root
+    group: root
+    mode: "0644"

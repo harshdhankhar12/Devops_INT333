@@ -1,0 +1,90 @@
+---
+- name: Install PostgreSQL packages
+  ansible.builtin.apt:
+    name:
+      - postgresql
+      - postgresql-contrib
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Discover installed PostgreSQL version
+  ansible.builtin.shell: ls /usr/lib/postgresql | sort -V | tail -n 1
+  register: pg_version
+  changed_when: false
+
+- name: Check if PostgreSQL cluster config exists
+  ansible.builtin.stat:
+    path: "/etc/postgresql/{{ pg_version.stdout }}/main/postgresql.conf"
+  register: pg_cluster_conf
+
+- name: Remove stale data directory if cluster config is missing
+  ansible.builtin.file:
+    path: "/var/lib/postgresql/{{ pg_version.stdout }}/main"
+    state: absent
+  when: not pg_cluster_conf.stat.exists
+
+- name: Initialize PostgreSQL cluster if missing
+  ansible.builtin.command: "pg_createcluster {{ pg_version.stdout }} main"
+  when: not pg_cluster_conf.stat.exists
+
+- name: Configure PostgreSQL listen_addresses
+  ansible.builtin.lineinfile:
+    path: "/etc/postgresql/{{ pg_version.stdout }}/main/postgresql.conf"
+    regexp: "^#?listen_addresses\\s*="
+    line: "listen_addresses = '*'"
+  register: pg_conf
+
+- name: Allow container subnet connections in pg_hba.conf
+  ansible.builtin.lineinfile:
+    path: "/etc/postgresql/{{ pg_version.stdout }}/main/pg_hba.conf"
+    line: "host    all             all             172.28.0.0/16           md5"
+    state: present
+  register: pg_hba
+
+- name: Check PostgreSQL service status
+  ansible.builtin.command: pg_isready -q
+  register: pg_ready
+  failed_when: false
+  changed_when: false
+
+- name: Start or restart PostgreSQL service
+  ansible.builtin.command: "service postgresql {{ 'restart' if (pg_conf.changed or pg_hba.changed) and pg_ready.rc == 0 else 'start' }}"
+  when: pg_ready.rc != 0 or pg_conf.changed or pg_hba.changed
+
+- name: Check if edustack role exists
+  ansible.builtin.command: su - postgres -c "psql -tAc \"SELECT 1 FROM pg_roles WHERE rolname='edustack'\""
+  register: db_role_exists
+  changed_when: false
+
+- name: Create edustack PostgreSQL role
+  ansible.builtin.command: su - postgres -c "psql -c \"CREATE USER edustack WITH PASSWORD 'edustack123';\""
+  when: db_role_exists.stdout | trim != '1'
+
+- name: Check if edustack_lms database exists
+  ansible.builtin.command: su - postgres -c "psql -tAc \"SELECT 1 FROM pg_database WHERE datname='edustack_lms'\""
+  register: db_exists
+  changed_when: false
+
+- name: Create edustack_lms database
+  ansible.builtin.command: su - postgres -c "psql -c \"CREATE DATABASE edustack_lms OWNER edustack;\""
+  when: db_exists.stdout | trim != '1'
+
+- name: Copy seed SQL file
+  ansible.builtin.copy:
+    src: seed.sql
+    dest: /tmp/edustack_seed.sql
+    mode: "0644"
+
+- name: Check if courses table is already seeded
+  ansible.builtin.command: su - postgres -c "psql -d edustack_lms -tAc \"SELECT to_regclass('public.courses')\""
+  register: courses_table
+  changed_when: false
+
+- name: Seed EduStack LMS database schema and sample data
+  ansible.builtin.command: su - postgres -c "psql -d edustack_lms -f /tmp/edustack_seed.sql"
+  when: courses_table.stdout | trim != 'courses'
+
+- name: Grant table and sequence privileges to edustack
+  ansible.builtin.command: su - postgres -c "psql -d edustack_lms -c \"GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO edustack; GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO edustack;\""
+  when: courses_table.stdout | trim != 'courses'

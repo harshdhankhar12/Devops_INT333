@@ -1,0 +1,9 @@
+[edustack_db]
+${db_name} ansible_connection=docker ansible_user=root container_ip=${db_ip}
+
+[edustack_web]
+${web_name} ansible_connection=docker ansible_user=root container_ip=${web_ip}
+
+[edustack:children]
+edustack_db
+edustack_web

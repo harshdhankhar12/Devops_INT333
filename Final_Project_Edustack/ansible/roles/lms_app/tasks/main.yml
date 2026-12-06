@@ -1,0 +1,102 @@
+---
+- name: Install Nginx and prerequisite packages
+  ansible.builtin.apt:
+    name:
+      - nginx
+      - iproute2
+      - gnupg
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Check if Node.js 20 is installed
+  ansible.builtin.shell: node -v 2>/dev/null | grep -q '^v20\.'
+  register: node_installed
+  failed_when: false
+  changed_when: false
+
+- name: Install Node.js 20 LTS
+  ansible.builtin.shell: |
+    curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
+    apt-get install -y nodejs
+  when: node_installed.rc != 0
+
+- name: Ensure /opt/edustack directory exists
+  ansible.builtin.file:
+    path: /opt/edustack
+    state: directory
+    mode: "0755"
+
+- name: Copy Next.js application files
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: /opt/edustack/
+    mode: preserve
+  loop:
+    - /workspace/app/package.json
+    - /workspace/app/next.config.mjs
+    - /workspace/app/tsconfig.json
+    - /workspace/app/src
+  register: app_copy
+
+- name: Record initial deployment timestamp
+  ansible.builtin.shell: date -u +"%Y-%m-%dT%H:%M:%SZ" > /opt/edustack/.deploy_ts
+  args:
+    creates: /opt/edustack/.deploy_ts
+
+- name: Read deployment timestamp
+  ansible.builtin.command: cat /opt/edustack/.deploy_ts
+  register: deploy_timestamp
+  changed_when: false
+
+- name: Render .env.local for Next.js
+  ansible.builtin.template:
+    src: env.local.j2
+    dest: /opt/edustack/.env.local
+    mode: "0640"
+  register: env_file
+
+- name: Check if Next.js build exists
+  ansible.builtin.stat:
+    path: /opt/edustack/.next/BUILD_ID
+  register: next_build
+
+- name: Install npm dependencies and build Next.js
+  ansible.builtin.shell: npm install --no-audit --no-fund && npm run build
+  args:
+    chdir: /opt/edustack
+  when: not next_build.stat.exists or app_copy.changed or env_file.changed
+  register: next_rebuilt
+
+- name: Check if Next.js server is listening on port 3000
+  ansible.builtin.shell: ss -tln | grep -q ':3000 '
+  register: next_listening
+  failed_when: false
+  changed_when: false
+
+- name: Restart Next.js server when rebuilt
+  ansible.builtin.shell: pkill -f "next start" || true
+  when: next_rebuilt.changed and next_listening.rc == 0
+
+- name: Start Next.js production server
+  ansible.builtin.shell: nohup npm run start > /var/log/edustack-web.log 2>&1 </dev/null &
+  args:
+    chdir: /opt/edustack
+  when: next_listening.rc != 0 or next_rebuilt.changed
+
+- name: Configure Nginx reverse proxy for EduStack LMS
+  ansible.builtin.template:
+    src: nginx-lms.conf.j2
+    dest: /etc/nginx/sites-available/default
+    mode: "0644"
+  notify: Reload Nginx
+
+- name: Check if Nginx is running
+  ansible.builtin.shell: pgrep -x nginx >/dev/null
+  register: nginx_running
+  failed_when: false
+  changed_when: false
+
+- name: Start Nginx if stopped
+  ansible.builtin.command: nginx
+  when: nginx_running.rc != 0

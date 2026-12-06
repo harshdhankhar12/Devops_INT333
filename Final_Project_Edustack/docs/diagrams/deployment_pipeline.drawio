@@ -1,0 +1,37 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="deploy-pipe" name="Deployment Pipeline">
+    <mxGraphModel dx="1400" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="700">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="s0" value="Stage 0: Wrapper&#10;deploy.ps1 / deploy.sh&#10;Build edustack-control &amp;&#10;edustack-node images" style="rounded=1;fillColor=#fef3c7;strokeColor=#d97706;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="220" width="240" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="s1" value="Stage 1: Terraform IaC&#10;Create edustack-net,&#10;edustack_pgdata, containers&#10;&amp; ansible/inventory.ini" style="rounded=1;fillColor=#ede9fe;strokeColor=#7c3aed;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="350" y="220" width="250" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="s2" value="Stage 2: Ansible Baseline&#10;Create lmsadmin user,&#10;enforce /etc/motd banner,&#10;install curl, net-tools, procps" style="rounded=1;fillColor=#dbeafe;strokeColor=#2563eb;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="660" y="220" width="250" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="s3" value="Stage 3: Ansible Database&#10;Install PostgreSQL 14,&#10;create edustack_lms DB,&#10;run idempotent seed.sql" style="rounded=1;fillColor=#dcfce7;strokeColor=#15803d;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="970" y="220" width="250" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="s4" value="Stage 4: Ansible LMS App&#10;Install Node 20 + Nginx,&#10;build Next.js (:3000),&#10;expose http://localhost:8081" style="rounded=1;fillColor=#fce7f3;strokeColor=#be185d;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1280" y="220" width="260" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="p1" value="Runs" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#d97706;" edge="1" parent="1" source="s0" target="s1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2" value="inventory.ini" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#7c3aed;" edge="1" parent="1" source="s1" target="s2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3" value="Hardened" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#2563eb;" edge="1" parent="1" source="s2" target="s3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p4" value="DB Ready" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#15803d;" edge="1" parent="1" source="s3" target="s4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

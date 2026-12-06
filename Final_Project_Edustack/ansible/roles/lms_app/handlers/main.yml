@@ -1,0 +1,8 @@
+---
+- name: Reload Nginx
+  ansible.builtin.shell: |
+    if pgrep -x nginx >/dev/null; then
+      nginx -s reload
+    else
+      nginx
+    fi

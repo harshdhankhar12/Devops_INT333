@@ -1,0 +1,31 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="db-schema" name="Database Schema">
+    <mxGraphModel dx="1400" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="800">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="courses" value="courses&#10;-------------------&#10;PK id (SERIAL)&#10;code (VARCHAR UNIQUE)&#10;title (VARCHAR)&#10;instructor (VARCHAR)&#10;category (VARCHAR)&#10;description (TEXT)" style="rounded=1;fillColor=#dbeafe;strokeColor=#1d4ed8;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="100" y="100" width="320" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="lessons" value="lessons&#10;-------------------&#10;PK id (SERIAL)&#10;FK course_id (INT)&#10;title (VARCHAR)&#10;completed (BOOLEAN)" style="rounded=1;fillColor=#fef3c7;strokeColor=#d97706;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="100" y="450" width="320" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="enrollments" value="enrollments&#10;-------------------&#10;PK id (SERIAL)&#10;FK student_id (INT)&#10;FK course_id (INT)&#10;enrolled_at (TIMESTAMP)" style="rounded=1;fillColor=#dcfce7;strokeColor=#15803d;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="560" y="120" width="320" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="students" value="students&#10;-------------------&#10;PK id (SERIAL)&#10;name (VARCHAR)&#10;email (VARCHAR UNIQUE)" style="rounded=1;fillColor=#ede9fe;strokeColor=#7c3aed;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="980" y="130" width="320" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="r1" value="1 : N (course_id)" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#d97706;" edge="1" parent="1" source="courses" target="lessons">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r2" value="1 : N (course_id)" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#15803d;" edge="1" parent="1" source="courses" target="enrollments">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="r3" value="1 : N (student_id)" style="edgeStyle=orthogonalEdgeStyle;strokeColor=#7c3aed;" edge="1" parent="1" source="students" target="enrollments">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

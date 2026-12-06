@@ -1,6 +1,6 @@
 # DevOps INT333
 
-Hands-on configurations, manifests, playbooks, and monitoring setups covering configuration management, infrastructure as code, and continuous monitoring.
+Hands-on configurations, manifests, playbooks, monitoring setups, and the final EduStack LMS automation project.
 
 ## Units
 - `Unit1_Puppet_Basics` - Puppet architecture, manifests, templates, and isolated local setup
@@ -9,3 +9,4 @@ Hands-on configurations, manifests, playbooks, and monitoring setups covering co
 - `Unit4_Terraform_IaC` - AWS provisioning, state management, modules, and workspaces
 - `Unit5_Introduction_to_Ansible` - Inventory files, ad-hoc usage, and Vagrant integration
 - `Unit6_Advanced_Ansible` - Roles, playbooks, handlers, tags, blocks, and AWS deployment
+- `Final_Project_Edustack` - Multi-tier EduStack LMS platform automated with Docker, Terraform, and Ansible

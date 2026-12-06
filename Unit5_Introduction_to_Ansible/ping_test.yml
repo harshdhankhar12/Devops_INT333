@@ -1,0 +1,12 @@
+- name: Verify host connectivity and install curl
+  hosts: webservers
+  become: true
+  tasks:
+    - name: Ping all managed nodes
+      ansible.builtin.ping:
+
+    - name: Ensure curl is installed
+      ansible.builtin.apt:
+        name: curl
+        state: present
+        update_cache: true

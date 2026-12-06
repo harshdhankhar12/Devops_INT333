@@ -1,0 +1,16 @@
+- name: Install nginx package
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    update_cache: true
+  tags:
+    - install
+
+- name: Deploy index page using host facts
+  ansible.builtin.copy:
+    content: "Served from {{ ansible_facts['hostname'] }} ({{ app_env }})\n"
+    dest: /var/www/html/index.html
+    mode: "0644"
+  notify: Restart nginx
+  tags:
+    - deploy

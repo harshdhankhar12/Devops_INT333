@@ -1,0 +1,23 @@
+- name: Configure web application
+  hosts: webservers
+  become: true
+
+  vars_prompt:
+    - name: app_env
+      prompt: "Enter target environment (staging/prod)"
+      private: false
+      default: "staging"
+
+  environment:
+    APP_ENV: "{{ app_env }}"
+
+  tasks:
+    - name: Run deployment with error handling
+      block:
+        - name: Include webapp role
+          ansible.builtin.include_role:
+            name: webapp
+      rescue:
+        - name: Log deployment failure
+          ansible.builtin.debug:
+            msg: "Deployment failed on {{ inventory_hostname }}"

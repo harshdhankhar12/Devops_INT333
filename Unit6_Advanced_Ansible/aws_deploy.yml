@@ -1,0 +1,29 @@
+- name: Deploy application on AWS EC2
+  hosts: aws_ec2
+  become: true
+
+  vars:
+    app_port: 80
+    repo_url: "https://github.com/harshdhankhar12/Devops_INT333.git"
+
+  tasks:
+    - name: Install git and nginx
+      ansible.builtin.apt:
+        name:
+          - git
+          - nginx
+        state: present
+        update_cache: true
+
+    - name: Clone application repository
+      ansible.builtin.git:
+        repo: "{{ repo_url }}"
+        dest: /var/www/app
+        version: main
+      notify: Reload nginx
+
+  handlers:
+    - name: Reload nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
